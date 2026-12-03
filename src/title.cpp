@@ -27,7 +27,8 @@ const char* const kSlides[] = {
 };
 constexpr int kSlideN = 8;
 
-// Credits as printed in the manual; a leading '#' marks a heading.
+// Credits as printed in the manual, then this version's own; a leading '#' marks a heading. "@N" marks where link N
+// (kCreditLinks) starts in a line; it runs to the end of the line. The roll stops once its last line is up.
 const char* const kCredits[] = {
     "#DRAGONS OF FLAME", "", "#Program Creation", "U.S. Gold Ltd.", "", "#Product Manager", "Mike Wilding", "",
     "#Developers", "George MacDonald", "Graeme Bayless", "", "#16 Bit Programming", "Graham Lilley", "", "#16 Bit Graphics", "Kevin Bulmer", "",
@@ -35,9 +36,43 @@ const char* const kCredits[] = {
     "#Playtesting", "U.S. Gold Ltd. &", "Strategic Simulations, Inc.", "", "#Based on the Module", "DL2 Dragons of Flame", "by Douglas Niles", "",
     "#Original Cover Graphic", "Jeff Easley", "", "#Documentation", "Laurence H. Miller", "George MacDonald", "",
     "#Art and Graphic Design", "Louis Saekow Design:", "Peter Gascoyne & David Boudreau", "", "#Desktop Publishing", "Louis Saekow Design:", "Peter Gascoyne", "",
-    "#Pre-press Production", "Louis Saekow Design:", "Kirk Nichols", "", "", "#HTML5 Version", "Created by Mark Barazzuol", "", "",
+    "#Pre-press Production", "Louis Saekow Design:", "Kirk Nichols", "", "",
     "Copyright 1989", "Strategic Simulations, Inc.", "Copyright 1989 TSR, Inc.", "All Rights Reserved.", "", "", "",
+    "#Dragons of Flame: Rekindled", "The HTML5 version", "created by Mark Barazzuol", "",
+    "#Made With", "C++, Emscripten and WebAssembly", "font8x8 by Daniel Hepper", "JSON for Modern C++ by Niels Lohmann", "Claude Code", "",
+    "#Special Thanks", "To everyone at SSI, U.S. Gold and TSR", "who made the original game, and to", "Margaret Weis, Tracy Hickman and all", "the creators of the DRAGONLANCE saga.", "", "",
+    "#On EverGamer", "Find this version on EverGamer:", "@1evergamer.com/#/game/", "@1dragons-of-flame-html5-dcfn", "",
+    "Old classics, new adventures: find", "more games and mods like this one", "at @0evergamer.com",
 };
+const char* const kCreditLinks[] = {"https://evergamer.com/", "https://evergamer.com/#/game/dragons-of-flame-html5-dcfn"};
+
+// A credits line split into the text before its link, the link's text and the link's number (-1: none).
+struct CreditLine { std::string pre, url; int link = -1; bool head = false; };
+CreditLine credit_line(const char* c) {
+    CreditLine l; l.pre = c;
+    if (!l.pre.empty() && l.pre[0] == '#') { l.head = true; l.pre = l.pre.substr(1); }
+    size_t at = l.pre.find('@');
+    if (at != std::string::npos && at + 1 < l.pre.size()) { l.link = l.pre[at + 1] - '0'; l.url = l.pre.substr(at + 2); l.pre = l.pre.substr(0, at); }
+    return l;
+}
+int credit_step(const char* c) { return c[0] ? 13 : 8; }
+int credits_height() { int h = 0; for (const char* c : kCredits) h += credit_step(c); return h; }
+// How far the roll has scrolled: 30 pixels a second, stopping when the last line stands at y 172.
+int credits_off(int frames) { return std::min(frames / 2, credits_height() + 200 - 185); }
+bool credits_done(int frames) { return frames / 2 >= credits_height() + 200 - 185; }
+// The link under the mouse (game pixels), or -1.
+int credit_link_at(int frames, int mx, int my) {
+    int y = 200 - credits_off(frames);
+    for (const char* c : kCredits) {
+        CreditLine l = credit_line(c);
+        if (l.link >= 0) {
+            int x = 160 - (int)(l.pre.size() + l.url.size()) * 4 + (int)l.pre.size() * 8;
+            if (mx >= x - 2 && mx < x + (int)l.url.size() * 8 + 2 && my >= y - 2 && my < y + 10) return l.link;
+        }
+        y += credit_step(c);
+    }
+    return -1;
+}
 
 std::vector<std::string> wrap(const std::string& t, size_t cols) {
     std::vector<std::string> out; std::string line; size_t i = 0;
@@ -152,9 +187,14 @@ void Game::step_title(const Input& in) {
             else if (confirm) title_activate(title_sel_);
             break;
         }
-        case 2:  // credits: any key, a click or the end of the roll goes back
-            if (cancel || confirm || in.click || in.any) set_title_page(1);
+        case 2: {  // credits: a click on a link opens it (W: evergamer.com, G: this game's page); any other key or click goes back
+            last_mx_ = in.mx; last_my_ = in.my;
+            int link = in.click ? credit_link_at(title_page_frames_, in.mx, in.my) : -1;
+            for (char ch : in.text) { if (ch == 'w' || ch == 'W') link = 0; if (ch == 'g' || ch == 'G') link = 1; }
+            if (link >= 0) { if (plat_) plat_->open_url(kCreditLinks[link]); }
+            else if (cancel || confirm || in.click || in.any) set_title_page(1);
             break;
+        }
         case 3: {  // intro slides: confirm completes the typing, then goes to the next slide; Esc leaves
             if (cancel) { set_title_page(1); break; }
             if (confirm || in.click || down) {
@@ -227,18 +267,27 @@ void Game::draw_title() {
         }
         case 2: {  // credits roll
             screen_.clear(0);
-            int off = title_page_frames_ / 2;   // 30 pixels a second
-            int y = 200 - off;
+            const uint8_t lblue = pal_idx(85, 85, 255), lcyan = pal_idx(85, 255, 255);
+            int hover = credit_link_at(title_page_frames_, last_mx_, last_my_);
+            int y = 200 - credits_off(title_page_frames_);
             for (const char* c : kCredits) {
-                std::string s = c;
-                if (!s.empty() && y > -12 && y < 200) {
-                    bool head = s[0] == '#';
-                    if (head) { s = s.substr(1); fancy_text(160 - (int)s.size() * 4, y, s, 1, 0, {white, yellow, yellow, yellow, yellow, yellow, lred, lred}, black, dgrey); }
-                    else centre(y, s, white);
+                CreditLine l = credit_line(c);
+                if (c[0] && y > -12 && y < 200) {
+                    if (l.head) fancy_text(160 - (int)l.pre.size() * 4, y, l.pre, 1, 0, {white, yellow, yellow, yellow, yellow, yellow, lred, lred}, black, dgrey);
+                    else {
+                        int x = 160 - (int)(l.pre.size() + l.url.size()) * 4;
+                        if (!l.pre.empty()) screen_.text(x, y, l.pre.c_str(), white);
+                        if (l.link >= 0) {   // a link: coloured and underlined, yellow under the mouse
+                            int ux = x + (int)l.pre.size() * 8;
+                            uint8_t col = hover == l.link ? yellow : (lblue != 15 ? lblue : lcyan);
+                            screen_.text(ux, y, l.url.c_str(), col);
+                            if (y + 9 < 200) screen_.fill_rect(ux, y + 9, (int)l.url.size() * 8, 1, col);
+                        }
+                    }
                 }
-                y += s.empty() ? 8 : 13;
+                y += credit_step(c);
             }
-            if (y < -4) set_title_page(1);
+            if (credits_done(title_page_frames_)) centre(190, "Click a link to open it. Any key: back", dgrey);
             break;
         }
         case 3: {  // intro slides over the title picture

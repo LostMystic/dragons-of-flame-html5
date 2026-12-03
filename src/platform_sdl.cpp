@@ -1,6 +1,9 @@
 // SDL2 window for the web build (and native if SDL2 is available): 320x200 picture shown at 4:3 like a CRT.
 #ifdef DOF_SDL
 #include <SDL.h>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 #include "platform.h"
 
@@ -109,6 +112,15 @@ public:
     }
     int mx_ = -1, my_ = -1;
     double now_ms() override { return (double)SDL_GetTicks(); }
+    void open_url(const char* url) override {
+#ifdef __EMSCRIPTEN__
+        EM_ASM({ window.open(UTF8ToString($0), "_blank", "noopener"); }, url);
+#elif SDL_VERSION_ATLEAST(2, 0, 14)
+        SDL_OpenURL(url);
+#else
+        (void)url;
+#endif
+    }
     void set_pad_enabled(bool on) override { pad_on_ = on; }
     void attach_audio(Sound* s) override {
         if (dev_) return;

@@ -53,6 +53,7 @@ public:
     virtual void present(const Screen&) = 0;
     virtual double now_ms() = 0;
     virtual void shot(const Screen&, const std::string&) {}
+    virtual void open_url(const char*) {}  // opens a web page in a new tab (the credits' links)
     virtual void set_pad_enabled(bool) {}   // gamepad input is part of the updated controls only
     virtual void attach_audio(Sound*) {}  // start feeding the sound sequencer to the speakers
     virtual void lock_audio() {}

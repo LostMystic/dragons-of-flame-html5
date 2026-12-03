@@ -307,6 +307,10 @@ out=$(DOF_TEST_WILD=1 DOF_TEST_TYPE=Troll DOF_GOD=1 DOF_CONTROLS=updated $BIN --
 unset DOF_NO_INTRO
 out=$($BIN --headless --frames 400 --keys "enter:3,wait:20,enter:2,wait:20,enter:2,wait:20,right:60" | tail -1)
 [[ "$out" == *"pos=(1048,1024)"* || "$out" == *"pos=(1056,1024)"* ]] && echo "ok    the confirm key dismisses the opening message (after paging down)" || { echo "FAIL  dismiss: $out"; fail=1; }
+out=$(env -u DOF_QUICK_TITLE DOF_PAGE=2 $BIN --headless --frames 2730 --keys "wait:2700,clk150_175:2,wait:10" | tail -1)
+[[ "$out" == *"page=2"* ]] && echo "ok    the credits roll stops on the EverGamer links and a click on one keeps the credits up" || { echo "FAIL  credits link: $out"; fail=1; }
+out=$(env -u DOF_QUICK_TITLE DOF_PAGE=2 $BIN --headless --frames 2730 --keys "wait:2700,clk10_10:2,wait:10" | tail -1)
+[[ "$out" == *"page=1"* ]] && echo "ok    a click beside the credits' links goes back to the menu" || { echo "FAIL  credits back: $out"; fail=1; }
 [ $fail = 0 ] && echo "all passed"
 exit $fail
 
