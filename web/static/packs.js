@@ -90,7 +90,8 @@
     try {
       const keep = new Set(m.packs.map(url));
       const c = await caches.open(CACHE);
-      for (const req of await c.keys()) if (!keep.has(req.url)) await c.delete(req);
+      const mine = new URL('files/', base).href;   // (only this build's packs: /dragonflame/ and /rekindled/ share the store)
+      for (const req of await c.keys()) if (req.url.startsWith(mine) && !keep.has(req.url)) await c.delete(req);
     } catch (e) { /* not important */ }
   }
 

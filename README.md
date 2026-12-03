@@ -1,7 +1,7 @@
 # Dragons of Flame: Rekindled
 
 A from-scratch engine (C++, compiled to WebAssembly) that plays SSI's *Dragons of Flame* (DOS, 1989) in your browser.
-Find it on EverGamer: https://evergamer.com/#/game/dragons-of-flame-html5-dcfn (more old classics and new mods at https://evergamer.com).
+Play it in your browser on EverGamer: https://evergamer.com/#/game/dragons-of-flame-html5-dcfn (it asks for your own copy of the game and keeps it in your browser; more old classics and new mods at https://evergamer.com).
 
 This is a fan project and is not affiliated with or endorsed by the owners of the game or of Dragonlance.
 

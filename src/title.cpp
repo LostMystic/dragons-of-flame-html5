@@ -41,7 +41,7 @@ const char* const kCredits[] = {
     "#Dragons of Flame: Rekindled", "The HTML5 version", "created by Mark Barazzuol", "",
     "#Made With", "C++, Emscripten and WebAssembly", "font8x8 by Daniel Hepper", "JSON for Modern C++ by Niels Lohmann", "Claude Code", "",
     "#Special Thanks", "To everyone at SSI, U.S. Gold and TSR", "who made the original game, and to", "Margaret Weis, Tracy Hickman and all", "the creators of the DRAGONLANCE saga.", "", "",
-    "#On EverGamer", "Find this version on EverGamer:", "@1evergamer.com/#/game/", "@1dragons-of-flame-html5-dcfn", "",
+    "#Play It on EverGamer", "Play it in your browser on EverGamer:", "@1evergamer.com/#/game/", "@1dragons-of-flame-html5-dcfn", "",
     "Old classics, new adventures: find", "more games and mods like this one", "at @0evergamer.com",
 };
 const char* const kCreditLinks[] = {"https://evergamer.com/", "https://evergamer.com/#/game/dragons-of-flame-html5-dcfn"};

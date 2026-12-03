@@ -18,6 +18,8 @@ import time
 
 ROOT = os.environ.get('DOF_ROOT') or os.path.normpath(os.path.join(os.path.dirname(__file__), '..', '..'))   # (install.py points DOF_ROOT at its staging folder)
 LIMIT = 1 << 20
+# data/ files read out of the original game.exe (tools/install_data.py; in the browser, web/static/ownfiles.js).
+FROM_ORIGINAL = {'world_map.json', 'levels_2_to_7.json', 'messages.json', 'quest_map.json', 'strip_tables.json', 'interior_tables.json', 'tile_attributes.json'}
 
 
 def files_under(folder, mount, keep):
@@ -55,6 +57,9 @@ def main():
         'game': files_under('game', '/game', lambda f: f.endswith('.dat')),
         'data': files_under('data', '/data', lambda f: f.endswith('.json')),
     }
+    if os.environ.get('DOF_PUBLIC'):   # the public build: nothing of the original (the page makes these from the player's copy: web/static/ownfiles.js)
+        del groups['game']
+        groups['data'] = [e for e in groups['data'] if os.path.basename(e[1]) not in FROM_ORIGINAL]
     chunks = []
     for name in sorted(groups):
         chunk, size, n = [], 0, 0

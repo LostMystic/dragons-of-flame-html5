@@ -28,7 +28,18 @@
     padding: 10px 28px; margin-top: 14px; cursor: pointer; }
   #gate.ready #play { display: inline-block; }
   #gate.ready #bar { display: none; }
-  #err { color: #e87060; white-space: pre-wrap; max-width: 80vw; }
+  #err { color: #e87060; white-space: pre-wrap; max-width: 80vw; margin: 8px auto; }
+  /* the public build's "your own copy" screen (ownfiles.js) */
+  #own { display: none; max-width: 600px; margin: 0 auto; line-height: 1.5; }
+  #gate.ask #own { display: block; }
+  #gate.ask #bar, #gate.ask #status { display: none; }
+  #own label { display: inline-block; margin: 10px 6px 4px; font: inherit; background: var(--gold); color: #000; padding: 9px 22px; cursor: pointer; }
+  #own label.alt { background: none; color: var(--gold); border: 1px solid var(--gold); }
+  #own input { display: none; }
+  #own small { color: var(--dim); font-size: 13px; }
+  #own a, #forget { color: var(--gold); }
+  #forget { display: none; background: none; border: 0; text-decoration: underline; cursor: pointer; font: 13px Georgia, serif; color: var(--dim); }
+  #gate.ready.own #forget { display: inline; }
 
 </style>
 </head>
@@ -40,9 +51,21 @@
     <h1>DRAGONS OF FLAME<br><small style="font-size:.5em;letter-spacing:.3em">REKINDLED</small></h1>
     <div id="bar"><div></div></div>
     <p id="status">Loading…</p>
+    <div id="own">
+      <p>This is a new engine for <i>Dragons of Flame</i> (SSI and U.S. Gold, 1989). It holds none of the original game:
+         it plays with <b>your own copy</b> of the DOS version, the folder with <b>GAME.EXE</b> and its 42 .DAT files
+         (about 660 KB), or the zip it came in.</p>
+      <label for="gamedir">Choose your game folder</label>
+      <label for="gamezip" class="alt">Or choose its zip or files</label>
+      <input type="file" id="gamedir" webkitdirectory multiple>
+      <input type="file" id="gamezip" multiple accept=".zip,.exe,.dat">
+      <p><small>Your files stay in this browser: they are read here, kept here so you are not asked again, and never sent
+         anywhere.<br>No copy? <a href="https://www.gog.com/en/game/silver_box_classics" target="_blank" rel="noopener">Get the original game</a> (on GOG, in Silver Box Classics).</small></p>
+    </div>
     <button id="play">Click to play</button>
     <p>Move: arrow keys, WASD or the numpad &nbsp;·&nbsp; Space: menu &nbsp;·&nbsp; 0: wilderness/combat view &nbsp;·&nbsp; F1: all commands &nbsp;·&nbsp; F11: full screen &nbsp;·&nbsp; <a href="exit.html" style="color:var(--dim)">Updates and exit</a> &nbsp;·&nbsp; <a href="https://github.com/LostMystic/dragons-of-flame-html5" style="color:var(--dim)" target="_blank" rel="noopener">Source and download (GitHub)</a></p>
     <p id="err"></p>
+    <button id="forget" title="Takes the game's files out of this browser; your saved games stay">Forget my game files</button>
   </div>
 </div>
 <script>
@@ -257,6 +280,26 @@
         if (err) console.warn('reading browser storage failed', err);
         removeRunDependency('user-storage');
       });
+      if (window.DofOwn) {   // the public build: the original's files come from the player's own copy
+        gate.classList.add('own');
+        addRunDependency('own-files');
+        let pick = null;
+        for (const id of ['gamedir', 'gamezip']) document.getElementById(id).onchange = e => {
+          if (pick) { const p = pick; pick = null; p(Array.from(e.target.files || [])); }   // (copied: clearing the input empties its list)
+          e.target.value = '';
+        };
+        const ask = () => new Promise(res => { pick = res; gate.classList.add('ask'); });
+        const told = t => { document.getElementById('err').textContent = t; };
+        DofOwn.provide(FS, ask, told).then(() => {
+          gate.classList.remove('ask'); told('');
+          removeRunDependency('own-files');
+        }, e => told('Could not read your game files: ' + e.message));
+        document.getElementById('forget').onclick = e => {
+          e.stopPropagation();
+          if (!confirm('Take the game\'s files out of this browser? Your saved games stay. You will be asked for your copy again.')) return;
+          DofOwn.forget().then(() => location.reload(), () => location.reload());
+        };
+      }
       addRunDependency('packs');
       loadPacks().then(() => removeRunDependency('packs'), e => {
         document.getElementById('err').textContent = 'Could not load the game: ' + e.message + '\nReload the page to try again.';
@@ -280,7 +323,7 @@
         loadLatePacks();
       };
       if (params.has('autostart')) { start(); return; }
-      statusEl.textContent = 'Ready';
+      statusEl.textContent = window.DofOwn ? 'Ready: using your game files, kept in this browser only.' : 'Ready';
       gate.classList.add('ready');
       document.getElementById('play').onclick = start;
       addEventListener('keydown', function once(e) {
